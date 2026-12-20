@@ -63,7 +63,13 @@ def run(image, model_name, conf):
     # agnostic_nms: when the same rust spot is predicted as both "Rust" and
     # "rust", keep only the most confident one instead of drawing it twice.
     result = load_model(filename)(
-        image, imgsz=imgsz, conf=conf, agnostic_nms=True, device=device, verbose=False
+        image,
+        imgsz=imgsz,
+        conf=conf,
+        agnostic_nms=True,
+        classes=sorted(CORROSION_IDS),  # ignore "car" so it can't hide rust
+        device=device,
+        verbose=False,
     )[0]
     result.names = {i: CLASS_MAP[i] for i in result.names}  # merged labels
     return result
@@ -87,6 +93,10 @@ def recommend(image, fast_result):
 def predict(image: np.ndarray, model_name: str, conf: float):
     if image is None:
         return None, "Please upload an image.", []
+
+    # Gradio gives RGB, but Ultralytics reads numpy images as BGR (OpenCV order).
+    # Without this the model sees orange rust as blue and finds nothing.
+    image = np.ascontiguousarray(image[:, :, ::-1])
 
     reason = "chosen by you"
     if model_name == AUTO:
@@ -125,7 +135,7 @@ demo = gr.Interface(
     inputs=[
         gr.Image(type="numpy", label="Image"),
         gr.Dropdown([AUTO, *MODELS], value=AUTO, label="Model"),
-        gr.Slider(0.05, 0.9, value=0.25, step=0.05, label="Confidence threshold"),
+        gr.Slider(0.05, 0.9, value=0.2, step=0.05, label="Confidence threshold"),
     ],
     outputs=[
         gr.Image(label="Result"),
