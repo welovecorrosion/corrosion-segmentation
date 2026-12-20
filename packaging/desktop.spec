@@ -7,7 +7,7 @@ ROOT = os.path.dirname(SPECPATH)  # repo root (this file is in packaging/)
 sys.path.insert(0, ROOT)
 
 datas, binaries, hiddenimports = [], [], []
-for pkg in ["corrosion", "gradio", "gradio_client", "ultralytics", "safehttpx", "groovy", "webview"]:
+for pkg in ["corrosion", "torchvision", "gradio", "gradio_client", "ultralytics", "safehttpx", "groovy", "webview"]:
     try:
         d, b, h = collect_all(pkg)
     except Exception:
@@ -24,7 +24,8 @@ a = Analysis(
     hiddenimports=hiddenimports,
     # Gradio reads its own source files at runtime
     module_collection_mode={"gradio": "py", "gradio_client": "py"},
-    excludes=["tensorboard", "tensorflow", "IPython", "jupyter"],
+    # pkg_resources is not used at runtime; bundling it crashes with new setuptools
+    excludes=["tensorboard", "tensorflow", "IPython", "jupyter", "pkg_resources"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(
