@@ -3,7 +3,7 @@
 Detect and segment corrosion / rust on metal surfaces with YOLO11 and YOLOv8, and measure the corroded area.
 
 - **Models:** [Decizez/yolov-corrosion-detection](https://huggingface.co/Decizez/yolov-corrosion-detection) on Hugging Face
-- **Live demo:** _coming soon (Hugging Face Space)_
+- **Live demo:**[ _(Hugging Face Space)_](https://huggingface.co/spaces/Decizez/corrosion-segmentation)
 
 ## Quick start
 
