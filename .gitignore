@@ -1,0 +1,12 @@
+# Model weights live on Hugging Face, not in git
+*.pt
+*.onnx
+weights/
+runs/
+datasets/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+.env
+flagged/
