@@ -1,0 +1,52 @@
+name: Build desktop apps
+
+on:
+  push:
+    tags: ["v*"]        # pushing a tag like v1.0 builds and attaches to the release
+  workflow_dispatch:    # or run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            name: macOS-AppleSilicon
+          - os: windows-latest
+            name: Windows-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install -r requirements.txt pywebview pyinstaller
+
+      - name: Build
+        run: pyinstaller desktop.spec --noconfirm
+
+      - name: Zip (macOS)
+        if: runner.os == 'macOS'
+        run: cd dist && ditto -c -k --keepParent "Corrosion Segmentation.app" "../CorrosionSegmentation-${{ matrix.name }}.zip"
+
+      - name: Zip (Windows)
+        if: runner.os == 'Windows'
+        run: Compress-Archive -Path "dist/Corrosion Segmentation" -DestinationPath "CorrosionSegmentation-${{ matrix.name }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CorrosionSegmentation-${{ matrix.name }}
+          path: CorrosionSegmentation-*.zip
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: CorrosionSegmentation-*.zip
