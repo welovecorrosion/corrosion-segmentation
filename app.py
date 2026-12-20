@@ -36,9 +36,16 @@ def load_model(filename: str) -> YOLO:
     return YOLO(path)
 
 
-def predict(image: np.ndarray, model_name: str, conf: float):
-    if image is None:
-        return None, "Please upload an image.", []
+AUTO = "Auto (recommended)"
+FAST, ACCURATE = "YOLOv8-N (fast)", "YOLO11-L (accurate)"
+
+# When the fast model's answer looks unsure, the accurate model takes over.
+MIN_CONFIDENCE = 0.5   # best detection below this -> unsure
+SMALL_SPOT = 0.01      # a rust spot under 1% of the image -> small detail
+LARGE_IMAGE = 1000     # long edge in px; large photos benefit from 1280 px
+
+
+def run(image, model_name, conf):
     filename, imgsz = MODELS[model_name]
     # agnostic_nms: when the same rust spot is predicted as both "Rust" and
     # "rust", keep only the most confident one instead of drawing it twice.
@@ -46,6 +53,34 @@ def predict(image: np.ndarray, model_name: str, conf: float):
         image, imgsz=imgsz, conf=conf, agnostic_nms=True, verbose=False
     )[0]
     result.names = {i: CLASS_MAP[i] for i in result.names}  # merged labels
+    return result
+
+
+def recommend(image, fast_result):
+    """Return (model to use, reason) after looking at the fast model's answer."""
+    long_edge = max(image.shape[:2])
+    boxes = fast_result.boxes
+    if fast_result.masks is None or len(boxes) == 0:
+        return ACCURATE, "the fast model found nothing, so the accurate model double-checked"
+    if boxes.conf.max().item() < MIN_CONFIDENCE:
+        return ACCURATE, "the fast model was unsure, so the accurate model double-checked"
+    smallest = (fast_result.masks.data > 0.5).flatten(1).float().mean(1).min().item()
+    if smallest < SMALL_SPOT and long_edge >= LARGE_IMAGE:
+        return ACCURATE, "the photo is high-resolution with small rust spots"
+    return FAST, "rust areas are clear, so the fast model is enough"
+
+
+def predict(image: np.ndarray, model_name: str, conf: float):
+    if image is None:
+        return None, "Please upload an image.", []
+
+    reason = "chosen by you"
+    if model_name == AUTO:
+        fast_result = run(image, FAST, conf)
+        model_name, reason = recommend(image, fast_result)
+        result = fast_result if model_name == FAST else run(image, ACCURATE, conf)
+    else:
+        result = run(image, model_name, conf)
 
     annotated = result.plot()[:, :, ::-1]  # BGR -> RGB
     rows, area = [], 0.0
@@ -58,7 +93,10 @@ def predict(image: np.ndarray, model_name: str, conf: float):
             area = rust.any(0).mean() * 100
         rows = [[result.names[c], round(float(s), 2)] for c, s in zip(classes, scores)]
 
-    summary = f"Detections: {len(rows)}  |  Corroded area: {area:.1f}% of the image"
+    summary = (
+        f"Model: {model_name} ({reason})\n"
+        f"Detections: {len(rows)}  |  Corroded area: {area:.1f}% of the image"
+    )
     return annotated, summary, rows
 
 
@@ -66,12 +104,12 @@ demo = gr.Interface(
     fn=predict,
     inputs=[
         gr.Image(type="numpy", label="Image"),
-        gr.Dropdown(list(MODELS), value="YOLOv8-N (fast)", label="Model"),
+        gr.Dropdown([AUTO, *MODELS], value=AUTO, label="Model"),
         gr.Slider(0.05, 0.9, value=0.25, step=0.05, label="Confidence threshold"),
     ],
     outputs=[
         gr.Image(label="Result"),
-        gr.Textbox(label="Summary"),
+        gr.Textbox(label="Summary", lines=2),
         gr.Dataframe(headers=["Class", "Confidence"], label="Detections"),
     ],
     title="Corrosion & Rust Segmentation",
