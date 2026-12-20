@@ -35,7 +35,7 @@ jobs:
         run: pip install -r requirements.txt pywebview pyinstaller
 
       - name: Build
-        run: pyinstaller desktop.spec --noconfirm
+        run: pyinstaller packaging/desktop.spec --noconfirm
 
       - name: Zip (macOS)
         if: runner.os == 'macOS'
