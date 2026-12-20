@@ -2,6 +2,9 @@
 import os
 from functools import lru_cache
 
+# Hugging Face Spaces cannot write to the default config folder
+os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp/Ultralytics")
+
 import gradio as gr
 import numpy as np
 from huggingface_hub import hf_hub_download
@@ -118,4 +121,5 @@ demo = gr.Interface(
 )
 
 if __name__ == "__main__":
-    demo.launch()
+    # SSR (server-side rendering) is not needed here and can stop on Spaces
+    demo.launch(ssr_mode=False)
