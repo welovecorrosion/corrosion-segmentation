@@ -3,12 +3,21 @@ import os
 from functools import lru_cache
 
 # Hugging Face Spaces cannot write to the default config folder
-os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp/Ultralytics")
+os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp")
 
 import gradio as gr
 import numpy as np
+import torch
 from huggingface_hub import hf_hub_download
 from ultralytics import YOLO
+
+try:  # ZeroGPU on Hugging Face Spaces; elsewhere this is a no-op
+    import spaces
+
+    gpu = spaces.GPU(duration=30)
+except ImportError:
+    def gpu(fn):
+        return fn
 
 HF_REPO = "Decizez/yolov-corrosion-detection"
 MODELS = {
@@ -50,10 +59,11 @@ LARGE_IMAGE = 1000     # long edge in px; large photos benefit from 1280 px
 
 def run(image, model_name, conf):
     filename, imgsz = MODELS[model_name]
+    device = 0 if torch.cuda.is_available() else "cpu"
     # agnostic_nms: when the same rust spot is predicted as both "Rust" and
     # "rust", keep only the most confident one instead of drawing it twice.
     result = load_model(filename)(
-        image, imgsz=imgsz, conf=conf, agnostic_nms=True, verbose=False
+        image, imgsz=imgsz, conf=conf, agnostic_nms=True, device=device, verbose=False
     )[0]
     result.names = {i: CLASS_MAP[i] for i in result.names}  # merged labels
     return result
@@ -73,6 +83,7 @@ def recommend(image, fast_result):
     return FAST, "rust areas are clear, so the fast model is enough"
 
 
+@gpu
 def predict(image: np.ndarray, model_name: str, conf: float):
     if image is None:
         return None, "Please upload an image.", []
@@ -102,6 +113,12 @@ def predict(image: np.ndarray, model_name: str, conf: float):
     )
     return annotated, summary, rows
 
+
+# On Spaces, download both models at startup so the GPU time is spent on
+# predictions, not on downloads.
+if os.getenv("SPACE_ID"):
+    for _filename, _ in MODELS.values():
+        load_model(_filename)
 
 demo = gr.Interface(
     fn=predict,
