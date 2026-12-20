@@ -4,6 +4,11 @@ on:
   push:
     tags: ["v*"]        # pushing a tag like v1.0 builds and attaches to the release
   workflow_dispatch:    # or run it by hand from the Actions tab
+    inputs:
+      tag:
+        description: "Release tag to attach the apps to (e.g. v1.0). Leave empty to only build."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -14,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-latest
             name: macOS-AppleSilicon
           - os: windows-latest
             name: Windows-x64
@@ -46,7 +51,8 @@ jobs:
           path: CorrosionSegmentation-*.zip
 
       - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: CorrosionSegmentation-*.zip
