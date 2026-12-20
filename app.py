@@ -1,9 +1,10 @@
 """Corrosion segmentation demo (Gradio)."""
 import os
+import tempfile
 from functools import lru_cache
 
-# Hugging Face Spaces cannot write to the default config folder
-os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp")
+# Spaces and packaged desktop apps cannot always write to the default config folder
+os.environ.setdefault("YOLO_CONFIG_DIR", tempfile.gettempdir())
 
 import gradio as gr
 import numpy as np
