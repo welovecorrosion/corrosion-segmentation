@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "corrosion-segmentation"
+dynamic = ["version"]
+description = "Corrosion and rust segmentation with YOLO11 / YOLOv8"
+readme = "README.md"
+license = "AGPL-3.0-only"
+requires-python = ">=3.10"
+authors = [{ name = "Decizez13" }]
+dependencies = [
+    "ultralytics==8.3.248",
+    "gradio>=4.0",
+    "huggingface_hub",
+    "opencv-python-headless",
+]
+
+[project.optional-dependencies]
+desktop = ["pywebview", "pyinstaller"]
+
+[project.scripts]
+corrosion-app = "corrosion.app:main"
+corrosion-desktop = "corrosion.desktop:main"
+
+[project.urls]
+Homepage = "https://github.com/welovecorrosion/corrosion-segmentation"
+Models = "https://huggingface.co/Decizez/yolov-corrosion-detection"
+Demo = "https://huggingface.co/spaces/Decizez/corrosion-segmentation"
+
+[tool.setuptools]
+packages = ["corrosion"]
+
+[tool.setuptools.dynamic]
+version = { attr = "corrosion.__version__" }
