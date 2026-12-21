@@ -26,8 +26,7 @@ The app is not signed yet, so the first time:
 
 ### 3. With Python
 ```bash
-pip install git+[https://github.com/welovecorrosion/corrosion-segmentation](https://github.com/welovecorrosion/corrosion-segmentation)
-corrosion-app
+pip install git+https://github.com/welovecorrosion/corrosion-segmentation
 ```
 Then open the link shown in the terminal (usually http://127.0.0.1:7860).
 
@@ -91,7 +90,7 @@ pyproject.toml  package settings (pip install)
 ## Development
 
 ```bash
-git clone [https://github.com/welovecorrosion/corrosion-segmentation.git](https://github.com/welovecorrosion/corrosion-segmentation.git)
+git clone https://github.com/welovecorrosion/corrosion-segmentation.git
 cd corrosion-segmentation
 pip install -e ".[desktop]"
 
@@ -115,8 +114,8 @@ To change code, work on a branch and open a pull request.
 - [x] Web demo with automatic model choice
 - [x] Desktop app for macOS and Windows
 - [x] pip package
-- [ ] Batch / folder inference with CSV output
-- [ ] Rust severity level from mask area
+- [x] Batch / folder inference with CSV output
+- [x] Rust severity level from mask area
 - [ ] Model v2: merged classes, separate test set
 
 ## License
