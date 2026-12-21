@@ -40,6 +40,18 @@ MIN_CONFIDENCE = 0.5   # best detection below this -> unsure
 SMALL_SPOT = 0.01      # a rust spot under 1% of the image -> small detail
 LARGE_IMAGE = 1000     # long edge in px; large photos benefit from 1280 px
 
+# Severity classification thresholds (% of image area covered by corrosion).
+# Adjust these after testing on real photos.
+MILD_MAX_PCT = 5.0       # below 5% -> mild
+MODERATE_MAX_PCT = 20.0  # 5% to 20% -> moderate; above 20% -> severe
+
+SEVERITY_LABELS = {
+    "mild corrosion": "mild",
+    "moderate corrosion": "moderate",
+    "severe corrosion": "severe",
+}
+SEVERITY_RANK = {"mild": 1, "moderate": 2, "severe": 3}
+
 
 @lru_cache(maxsize=2)
 def load_model(filename: str) -> YOLO:
@@ -81,12 +93,32 @@ def recommend(image_bgr: np.ndarray, fast_result):
     return FAST, "rust areas are clear, so the fast model is enough"
 
 
+def classify_severity(detections: list[tuple[str, float]], corroded_area_pct: float) -> str:
+    """Classify corrosion severity as none, mild, moderate, or severe.
+
+    Prefers explicit mild/moderate/severe model labels when present (taking the
+    highest level); otherwise falls back to corroded_area_pct thresholds.
+    """
+    if not detections and corroded_area_pct <= 0:
+        return "none"
+
+    predicted = [SEVERITY_LABELS[label] for label, _ in detections if label in SEVERITY_LABELS]
+    if predicted:
+        return max(predicted, key=lambda level: SEVERITY_RANK[level])
+
+    if corroded_area_pct < MILD_MAX_PCT:
+        return "mild"
+    if corroded_area_pct <= MODERATE_MAX_PCT:
+        return "moderate"
+    return "severe"
+
+
 def analyze(image_rgb: np.ndarray, model_name: str = "auto", conf: float = 0.2) -> dict:
     """Analyze an RGB image.
 
     model_name: "auto", FAST or ACCURATE.
     Returns a dict with: model, reason, detections [(label, confidence)],
-    corroded_area_pct and annotated (RGB image with masks drawn).
+    corroded_area_pct, severity and annotated (RGB image with masks drawn).
     """
     # Ultralytics reads numpy images as BGR (OpenCV order); without this the
     # model sees orange rust as blue and finds nothing.
@@ -108,10 +140,12 @@ def analyze(image_rgb: np.ndarray, model_name: str = "auto", conf: float = 0.2) 
         area = float(masks.any(0).mean() * 100)
         detections = [(result.names[c], round(float(s), 2)) for c, s in zip(classes, scores)]
 
+    area_pct = round(area, 1)
     return {
         "model": model_name,
         "reason": reason,
         "detections": detections,
-        "corroded_area_pct": round(area, 1),
+        "corroded_area_pct": area_pct,
+        "severity": classify_severity(detections, area_pct),
         "annotated": result.plot()[:, :, ::-1],  # BGR -> RGB
     }

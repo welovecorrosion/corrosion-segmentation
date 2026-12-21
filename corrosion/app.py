@@ -23,7 +23,8 @@ def predict(image: np.ndarray, model_name: str, conf: float):
     summary = (
         f"Model: {out['model']} ({out['reason']})\n"
         f"Detections: {len(out['detections'])}  |  "
-        f"Corroded area: {out['corroded_area_pct']:.1f}% of the image"
+        f"Corroded area: {out['corroded_area_pct']:.1f}% of the image  |  "
+        f"Severity: {out['severity']}"
     )
     return out["annotated"], summary, [list(d) for d in out["detections"]]
 
