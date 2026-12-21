@@ -26,7 +26,7 @@ The app is not signed yet, so the first time:
 
 ### 3. With Python
 ```bash
-pip install git+https://github.com/welovecorrosion/corrosion-segmentation
+pip install git+[https://github.com/welovecorrosion/corrosion-segmentation](https://github.com/welovecorrosion/corrosion-segmentation)
 corrosion-app
 ```
 Then open the link shown in the terminal (usually http://127.0.0.1:7860).
@@ -40,6 +40,23 @@ from corrosion.core import analyze
 out = analyze(np.array(Image.open("photo.jpg").convert("RGB")))
 print(out["model"], out["corroded_area_pct"], out["detections"])
 ```
+
+### 4. Batch prediction (CLI)
+After cloning the repository, you can run `predict.py` on a folder of images and export results to a CSV file:
+
+```bash
+python predict.py --input photos/ --model lite --conf 0.25 --out results.csv --save-images output/
+```
+
+| Option | Description |
+| :-- | :-- |
+| `--input` | Folder containing input images (`.jpg`, `.jpeg`, `.png`, `.bmp`, `.webp`, `.tif`, `.tiff`) |
+| `--model` | Model choice: `lite`, `basic`, or `auto` (default: `auto`) |
+| `--conf` | Confidence threshold (default: `0.2`) |
+| `--out` | Output CSV path (default: `results.csv`) |
+| `--save-images` | Optional folder to save annotated images with masks drawn |
+
+The exported CSV includes these columns: `filename`, `model`, `detections`, `corroded_area_pct`, and `severity`.
 
 ## How it works
 
@@ -67,13 +84,14 @@ packaging/
 .github/workflows/
   build.yml     builds the macOS and Windows apps on every release
 app.py          entry point for Hugging Face Spaces and `python app.py`
+predict.py      batch / folder inference CLI script
 pyproject.toml  package settings (pip install)
 ```
 
 ## Development
 
 ```bash
-git clone https://github.com/welovecorrosion/corrosion-segmentation.git
+git clone [https://github.com/welovecorrosion/corrosion-segmentation.git](https://github.com/welovecorrosion/corrosion-segmentation.git)
 cd corrosion-segmentation
 pip install -e ".[desktop]"
 
@@ -108,3 +126,4 @@ AGPL-3.0, as required by the [Ultralytics license](https://ultralytics.com/licen
 ## Authors
 
 - [Decizez13](https://github.com/Decizez13)
+- [Efe Akten](https://github.com/Efeaktensuitup)
