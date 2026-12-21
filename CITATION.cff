@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "Corrosion Segmentation"
+type: software
+license: AGPL-3.0
+repository-code: "https://github.com/welovecorrosion/corrosion-segmentation"
+authors:
+  - alias: Decizez13
+  - given-names: Efe
+    family-names: Akten
+    alias: Efeaktensuitup
